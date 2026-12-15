@@ -10,9 +10,10 @@ enum class FusionSize(val token: String, val label: String) {
     TILES("tiles", "Tiles"),
     PILL("pill", "Pill"),
     MINIMAL("minimal", "Minimal"),
-    MEGA("mega", "Mega");
+    MEGA("mega", "Mega"),
+    BAR("bar", "Bar");
 
-    /** Next size in the tap-cycle: Full → Tiles → Pill → Minimal → Mega → Full. */
+    /** Next size in the tap-cycle: Full → Tiles → Pill → Minimal → Mega → Bar → Full. */
     fun next(): FusionSize {
         val all = values()
         return all[(ordinal + 1) % all.size]
@@ -29,6 +30,7 @@ enum class FusionSize(val token: String, val label: String) {
         PILL -> PILL_CHIPS
         FULL, TILES -> STANDARD_CHIPS
         MEGA -> MEGA_CHIPS
+        BAR -> BAR_CHIPS
     }
 
     companion object {
@@ -38,18 +40,23 @@ enum class FusionSize(val token: String, val label: String) {
         // Chip-label ids (must match the labels the config UIs build). "Clock" is a small subtle
         // corner readout available in EVERY size, so it's in all sets.
         // The API/engine label ("Engine" chip) shows on the FPS row in EVERY size, so it's in all sets.
+        // "Resolution" shows on Full (display line), Tiles (DISPLAY tile) and Mega (bottom band).
         // "Wrapper" and "DX ver" are Mega-only: the wrapper appears solely below Mega's frametime graph,
         // and "DX ver" gates the DX-version suffix on Mega's FPS-row engine label.
         val MINIMAL_CHIPS = setOf("FPS", "FPS graph", "0.01% low", "FPS .1", "Engine", "Clock")
         val PILL_CHIPS = setOf("FPS", "FPS graph", "GPU", "CPU", "VRAM", "RAM", "Battery", "GPU model", "FPS .1", "Engine", "Clock")
         val STANDARD_CHIPS = setOf(
             "FPS", "FPS graph", "GPU", "GPU temp", "CPU", "VRAM", "RAM", "Power", "Temp",
-            "Battery", "GPU model", "Engine", "0.01% low", "FPS .1", "Clock",
+            "Battery", "GPU model", "Engine", "0.01% low", "FPS .1", "Clock", "Resolution",
         )
         val MEGA_ONLY = setOf(
-            "Per-core", "Swap", "Network", "Resolution", "Proton", "Wrapper", "DX ver", "Session",
+            "Per-core", "Swap", "Network", "Proton", "Wrapper", "DX ver", "Session",
         )
         val MEGA_CHIPS = STANDARD_CHIPS + MEGA_ONLY
+        // Bar: one line; the same switches as the other sizes decide which sections it shows.
+        val BAR_CHIPS = setOf(
+            "FPS", "FPS graph", "GPU", "GPU temp", "CPU", "Temp", "RAM", "Power", "Battery", "Engine", "FPS .1", "Clock",
+        )
     }
 }
 

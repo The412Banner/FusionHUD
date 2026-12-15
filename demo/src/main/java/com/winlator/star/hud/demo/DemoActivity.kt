@@ -33,7 +33,7 @@ import com.winlator.star.widget.fusionhud.FusionSize
  * refresh). [FusionHudView] self-refreshes its metric rows on its own ~1 Hz coroutine (started in
  * onAttachedToWindow), reading this device's real procfs/sysfs via its internal HudMetrics.
  *
- * Buttons cycle the Fusion SIZE (Full/Tiles/Pill/Minimal/Mega), the accent colour, the lock state, and
+ * Buttons cycle the Fusion SIZE (Full/Tiles/Pill/Minimal/Mega/Bar), the accent colour, the lock state, and
  * export a HUD diagnostics report — the same surfaces an integrator would wire. A second row shows the
  * readouts a host sets itself (all off by default): frames reaching the screen when something adds or
  * drops frames after the game (setPresentedFps), the display server (setDisplayServer), the HDR state

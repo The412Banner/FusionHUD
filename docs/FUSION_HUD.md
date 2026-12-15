@@ -4,7 +4,7 @@ This document describes how FusionHUD works, accurate to the shipped code in `:f
 for developers integrating the library or syncing fixes from upstream Bannerlator.
 
 - [Architecture: a composited overlay, not the Vulkan layer](#architecture)
-- [The five sizes and their chips](#the-five-sizes)
+- [The six sizes and their chips](#the-six-sizes)
 - [FpsCounter: present-tick counting, the frametime ring, percentile lows](#fpscounter)
 - [HudMetrics: the cached Snapshot and every metric's read path](#hudmetrics)
 - [Cross-vendor probing](#cross-vendor-probing)
@@ -39,27 +39,34 @@ Roughly once a second it does one `HudMetrics.snapshot()` off the draw path (see
 [Threading](#threading-rules)), stores the immutable result, and invalidates. So the *only* thing on the
 hot present path is `FpsCounter.tick()` — cheap counter math, no view access.
 
-## The five sizes
+## The six sizes
 
-There is **one** overlay style in five sizes, defined by `widget.fusionhud.FusionSize`
-(`FULL`, `TILES`, `PILL`, `MINIMAL`, `MEGA`). The `token` is what is stored under the `hudSize` config
-key; tapping the HUD calls `next()` (Full → Tiles → Pill → Minimal → Mega → Full).
+There is **one** overlay style in six sizes, defined by `widget.fusionhud.FusionSize`
+(`FULL`, `TILES`, `PILL`, `MINIMAL`, `MEGA`, `BAR`). The `token` is what is stored under the `hudSize` config
+key; tapping the HUD calls `next()` (Full → Tiles → Pill → Minimal → Mega → Bar → Full).
 
 `FusionSize.supportedChips()` is the **single source of truth** for which metric "chips" each size renders
 — both this view and (in Bannerlator) the config UIs query it, so the chip list can't drift from what is
-drawn. `buildConfig()` always emits every key regardless (hiding a chip is purely presentational).
+drawn. `buildConfig()` always emits every key regardless (hiding a chip is purely presentational). The
+switches are shared by every size.
 
 | Size | Chips rendered |
 |------|----------------|
 | **Minimal** | `FPS`, `FPS graph`, `0.01% low`, `FPS .1`, `Engine`, `Clock` |
 | **Pill** | `FPS`, `FPS graph`, `GPU`, `CPU`, `VRAM`, `RAM`, `Battery`, `GPU model`, `FPS .1`, `Engine`, `Clock` |
-| **Full** / **Tiles** | `FPS`, `FPS graph`, `GPU`, `GPU temp`, `CPU`, `VRAM`, `RAM`, `Power`, `Temp`, `Battery`, `GPU model`, `Engine`, `0.01% low`, `FPS .1`, `Clock` |
-| **Mega** | the Full set **plus** `Per-core`, `Swap`, `Network`, `Resolution`, `Proton`, `Wrapper`, `DX ver`, `Session` |
+| **Full** / **Tiles** | `FPS`, `FPS graph`, `GPU`, `GPU temp`, `CPU`, `VRAM`, `RAM`, `Power`, `Temp`, `Battery`, `GPU model`, `Engine`, `0.01% low`, `FPS .1`, `Clock`, `Resolution` |
+| **Mega** | the Full set **plus** `Per-core`, `Swap`, `Network`, `Proton`, `Wrapper`, `DX ver`, `Session` |
+| **Bar** | `FPS`, `FPS graph`, `GPU`, `GPU temp`, `CPU`, `Temp`, `RAM`, `Power`, `Battery`, `Engine`, `FPS .1`, `Clock` |
 
-On Pill the battery temperature is drawn as a `BAT °C` chip after RAM, and a GPU name wider than the stats
-gets its own line across the top. `Clock` (a subtle corner time readout) is in every set. The visual language (colours, accent, outline) is
-shared across all sizes; only the amount of detail changes. The accent colour comes from
-`ui.theme.AppThemeState.getCurrentAccentArgb()`.
+**Look (neon panel).** Every size is a cut-corner panel. The static parts — background, glow, frame,
+slanted stripes, dividers, the line under the GPU name and the Tiles boxes — are drawn once into a bitmap
+on a software canvas (so `BlurMaskFilter` works on API 26-27 too) and redrawn only when the geometry or
+the look settings change; text, clock icons, Mega's core bars and the graph are drawn live on top. The
+frame colour is `ui.theme.AppThemeState.getCurrentAccentArgb()` fading into a second shade of it (hue
+turned 35°); `hudOutlineAccent=0` makes it grey, `hudOutline` sets its thickness (0 = no frame).
+Text is bold sans. A layout pass shifts and widens each size until every glyph clears the cut corners.
+With no frames coming in the frame time reads "— ms". The graph is a fixed 0-50 ms scale (longer frames
+clip at the top), one point per second as before.
 
 ## FpsCounter
 

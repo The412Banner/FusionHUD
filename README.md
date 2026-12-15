@@ -22,23 +22,27 @@ coroutine (`kotlinx-coroutines-android`); you just tick FPS once per presented f
 > Deep technical dive (architecture, every metric's read path, the diagnostics format, threading, API):
 > **[docs/FUSION_HUD.md](docs/FUSION_HUD.md)**.
 
-## One style, five sizes
+## One style, six sizes
 
-FusionHUD ships a **single** overlay — the MangoHud-inspired **Fusion** style (`widget.fusionhud.FusionHudView`)
-— in **five sizes**. Tap the HUD to cycle sizes, or set `hudSize=<token>` in the config string.
-(Enum: `FusionSize`; the chip set each size renders is the single source of truth in
-`FusionSize.supportedChips()`.)
+FusionHUD ships a **single** overlay — the **Fusion** style (`widget.fusionhud.FusionHudView`) — in
+**six sizes**, all drawn as a cut-corner neon panel: a glowing frame in your accent colour fading into a
+second shade of it, slanted stripes on the edges, dividers and bold sans text. Tap the HUD to cycle sizes,
+or set `hudSize=<token>` in the config string. (Enum: `FusionSize`; the switch set each size renders is the
+single source of truth in `FusionSize.supportedChips()`.)
 
 | Size | Token | What it shows |
 |------|-------|---------------|
-| **Full** | `full` | Standard chip set: FPS (+graph, 0.01% low), GPU / GPU-temp, CPU, VRAM, RAM, Power, Temp, Battery, GPU model, Engine, Clock. |
-| **Tiles** | `tiles` | Same standard chip set, laid out as tiles. |
-| **Pill** | `pill` | Compact pill: FPS (+graph), GPU, CPU, VRAM, RAM, Battery (+ battery temperature), GPU model, Clock. A GPU name wider than the stats gets its own line across the top. |
-| **Minimal** | `minimal` | Just FPS (+graph, 0.01% low, decimal) and a subtle Clock. |
-| **Mega** | `mega` | Everything in Full **plus** per-core CPU, Swap, Network, Resolution, Proton, Wrapper, DX version, Session length. |
+| **Full** | `full` | GPU name · watts header; GPU / CPU / RAM / BAT in aligned columns; display server · resolution; big FPS with AVG and the 1% / 0.1% / 0.01% lows; frame-time graph; clock. |
+| **Tiles** | `tiles` | GPU name header, then one small neon box per reading (FPS, frame time, GPU, CPU, VRAM, RAM, BAT, API, display). |
+| **Pill** | `pill` | API caption, big FPS and clock on the left; GPU name · watts, GPU / CPU / BAT with temperatures and display server · frame time on the right. A GPU name much wider than the stats gets its own line across the top. |
+| **Minimal** | `minimal` | API caption, big FPS, the lows, optional graph, then display server · frame time and the clock. |
+| **Mega** | `mega` | GPU / CPU and every core with a usage bar on the left; RAM, swap, network, battery and the FPS block on the right; resolution, display, Proton, graph, DX version and wrapper along the bottom. |
+| **Bar** | `bar` | One thin strip, sections split by dividers: API · display, FPS · ms, graph, GPU, CPU, RAM, BAT, clock. It uses the same switches as the other sizes: short with Engine and RAM off, the full strip with everything on. |
 
-A subtle corner clock and the tap-to-cycle / drag-to-move / long-press-to-lock gestures are available in
-every size.
+The frame follows `AppThemeState.getCurrentAccentArgb()` (set it with `setCurrentAccentArgb`); with
+`hudOutlineAccent=0` it is grey, and `hudOutline=0` drops the frame. Every size keeps its text clear of the
+cut corners. The frame-time graph uses a fixed 0-50 ms scale like MangoHud. The tap-to-cycle /
+drag-to-move / long-press-to-lock gestures work in every size.
 
 ## Features
 
@@ -53,7 +57,7 @@ every size.
   screen next to the game's own rate when something adds or drops frames after the game (`60→120`), the
   display server (X11 / Wayland), an HDR state line, and a GPU name reported to games in place of the real
   one. See step 7 of the integration guide.
-- Configurable accent colour, background opacity, outline, scale, and clock.
+- Configurable accent colour (the two-tone neon frame), background opacity, outline, scale, and clock.
 - **Cross-vendor metric probing** (below) so the same build lights up on Adreno, Mali, PowerVR, Xclipse/
   amdgpu, panfrost, MediaTek and Exynos parts.
 - **One-tap diagnostics export** — writes a plain-text report of exactly which sysfs path each metric
